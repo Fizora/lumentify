@@ -22,18 +22,31 @@ const Navbar = () => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [isServicesOpen, setIsServicesOpen] = useState(false);
-  const [isBannerVisible, setIsBannerVisible] = useState(false);
-  const headerRef = useRef<HTMLElement>(null);
-  const [headerHeight, setHeaderHeight] = useState(0);
+  const [isHeaderVisible, setIsHeaderVisible] = useState(true);
+  const previousScrollY = useRef(0);
 
   useEffect(() => {
-    const updateHeight = () => {
-      if (headerRef.current) setHeaderHeight(headerRef.current.offsetHeight);
+    previousScrollY.current = window.scrollY;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      const scrollDelta = currentScrollY - previousScrollY.current;
+
+      if (currentScrollY <= 0) {
+        setIsHeaderVisible(true);
+        previousScrollY.current = currentScrollY;
+        return;
+      }
+
+      if (Math.abs(scrollDelta) >= 3) {
+        setIsHeaderVisible(scrollDelta < 0);
+        previousScrollY.current = currentScrollY;
+      }
     };
-    updateHeight();
-    window.addEventListener("resize", updateHeight);
-    return () => window.removeEventListener("resize", updateHeight);
-  }, [isBannerVisible]);
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   const toggleMenu = () => {
     const newIsOpen = !isOpen;
@@ -61,19 +74,22 @@ const Navbar = () => {
       : pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <header
-      ref={headerRef}
+    <motion.header
+      initial={false}
+      animate={{ y: isHeaderVisible || isOpen ? "0%" : "-100%" }}
+      transition={{ duration: 0.25, ease: "easeInOut" }}
+      inert={!isHeaderVisible && !isOpen}
       className="w-full fixed top-0 left-0 z-50 flex flex-col bg-black border-b"
       style={{ backgroundColor: BG }}
     >
       {/* Top Info Bar */}
       <div
-        className="hidden md:flex w-full justify-between items-center px-10 py-2 border-b text-[10px] tracking-widest uppercase bg-black"
+        className="hidden md:flex w-full justify-between items-center px-10 py-2 border-b text-[11px] tracking-widest uppercase bg-black font-ubuntu"
         style={{ borderColor: BORDER, color: MUTED }}
       >
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 ">
           <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-          <span>{siteContent.navbar.workHours}</span>
+          <span className="">{siteContent.navbar.workHours}</span>
         </div>
         <a
           href={`mailto:${siteContent.businessEmail}`}
@@ -87,7 +103,7 @@ const Navbar = () => {
         className="mx-auto w-full max-w-[1600px] border-x"
         style={{ borderColor: BORDER }}
       >
-        <div className="flex items-center justify-between px-10 py-4">
+        <div className="flex items-center justify-between px-4.5 md:px-10 py-4">
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3">
             <span
@@ -183,7 +199,7 @@ const Navbar = () => {
           {/* Mobile Hamburger */}
           <button
             onClick={toggleMenu}
-            className="md:hidden relative z-50 p-2"
+            className="md:hidden relative z-50"
             style={{ color: INK }}
           >
             {isOpen ? <LuX size={24} /> : <LuMenu size={24} />}
@@ -357,7 +373,7 @@ const Navbar = () => {
           </>
         )}
       </AnimatePresence>
-    </header>
+    </motion.header>
   );
 };
 
